@@ -9,8 +9,8 @@
 **Стопы:** нет.
 
 Репозиторий: https://github.com/vytchinatech-oss/archipelago (ветка main).
-Опубликованная игра: https://vytchinatech-oss.github.io/archipelago/ — GitHub Pages, публикуется сама после пуша в `main` (решение CEO 29.11). Пока Pages не включён в настройках — см. «Ждут ответа CEO».
-Опубликована 0.5.5 (15.11, архивный артефакт claude.ai https://claude.ai/artifact/DDSGrm95HyNT67KMuGsoaS, «Архипелаг 0.5.5»; код — коммит dbc8a23 в `main`). Тестов в `main`: 82.
+Опубликованная игра: https://vytchinatech-oss.github.io/archipelago/ — GitHub Pages, публикуется сама после пуша в `main` (решение CEO 29.11).
+Опубликована 0.5.5 (29.11, GitHub Pages, `version.json`: 0.5.5, коммит 7b0a4ea; код игры тот же, что в dbc8a23). Архив: артефакт claude.ai https://claude.ai/artifact/DDSGrm95HyNT67KMuGsoaS («Архипелаг 0.5.5»). Тестов в `main`: 82.
 **Где работаем (CEO 29.11):** код — только Claude Code (навык `/archipelago`); чаты проекта claude.ai — стратегия; маркетинг отложен, место — `docs/marketing/`, только репозиторий.
 
 Правило файла: до ~80 строк, короткие абзацы; закрытое — в `docs/CHANGELOG.md` (`OFFICE.md`, 5б). Подробности по 15.11 — там же, «Архив STATUS.md».
@@ -53,7 +53,7 @@
 - `npm run check`, пункт 7: «не проверено скриптом» по У4, У12 — закрыть тестами или сменить статус.
 
 Ждут ответа CEO (вопрос — от кого — какие задачи от него зависят):
-- Включить GitHub Pages: Settings → Pages → Source: «GitHub Actions», затем Actions → «Публикация игры» → Run workflow — ведущий 29.11 — до этого игра на Pages не появится; задачи кода от него не зависят.
+Нет.
 
 ## Дальше
 Очередь работ живёт только в `docs/OFFICE.md`, раздел 3. Текущий этап: **0а. Деньги и квалификация**. Следующий по очереди для дизайна: **0б. Люди и частники** (без банков).
