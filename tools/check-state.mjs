@@ -3,7 +3,8 @@
 //
 //   npm run check                         ворота 0: начало чата
 //   npm run check -- --gate 4             ворота 4: перед пушем (рабочая копия новее main — это ожидаемо)
-//   npm run check -- --published 0.5.4    версия из заголовка артефакта (скрипт сам его не видит)
+//   npm run check -- --published 0.5.4    версия опубликованной игры вручную (по умолчанию скрипт берёт её
+//                                         сам из version.json на GitHub Pages; с --no-fetch — не берёт)
 //   npm run check -- --tests              ещё прогнать npm test и сверить число тестов
 //   npm run check -- --no-fetch           без git fetch (ls-remote по веткам всё равно идёт в сеть)
 //
@@ -29,7 +30,8 @@ export function parseStatus(text) {
     updated: pick(/^Обновлено:\s*([^.\n]+?)\.\s/m),
     version: pick(/Версия\s+(\d+\.\d+\.\d+)/),
     published: pick(/Опубликована\s+(\d+\.\d+\.\d+)/),
-    artifact: pick(/(https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+)/),
+    // Опубликованная игра: GitHub Pages (с 29.11.2026) или старый артефакт claude.ai.
+    artifact: pick(/Опубликованная игра:\s*(https:\/\/[^\s)]+?)\/?(?=[\s)—]|$)/m),
     tests: (() => { const v = pick(/Тестов в `main`:\s*(\d+)/); return v == null ? null : Number(v); })(),
     lockCode: pick(/^- Код\s*\(этап[^)]*\):\s*(.+)$/m),
     lockDesign: pick(/^- Дизайн\s*\(этап[^)]*\):\s*(.+)$/m),
@@ -111,6 +113,18 @@ const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8'
 const tryGit = (...args) => { try { return git(...args); } catch { return null; } };
 const tryRaw = (...args) => { try { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { return null; } };
 
+// Версия опубликованной игры: GitHub Pages кладёт рядом с игрой version.json (.github/workflows/pages.yml).
+// Синхронно, чтобы не перестраивать сверку: отдельный node с fetch и таймаутом.
+export function pagesVersionUrl(url) {
+  return url && /\.github\.io(\/|$)/.test(url) ? url.replace(/\/?$/, '/') + 'version.json' : null;
+}
+function fetchPublished(url) {
+  const u = pagesVersionUrl(url);
+  if (!u) return null;
+  const r = spawnSync(process.execPath, ['-e', `fetch(${JSON.stringify(u)},{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>process.stdout.write(j&&j.version||'')).catch(()=>{})`], { encoding: 'utf8', timeout: 15000 });
+  return (r.stdout || '').trim() || null;
+}
+
 function run(argv) {
   try { return check(argv); } catch (e) { console.error(`check-state: ${e.message}`); return 3; }
 }
@@ -166,17 +180,18 @@ function check(argv) {
   const distFile = join(ROOT, 'dist/index.html');
   const dist = existsSync(distFile) ? (readFileSync(distFile, 'utf8').match(/GAME_VERSION="([^"]+)"/) || [])[1] || null : null;
   const v = { 'package.json': pkg, 'package.json в origin/main': pkgMain, 'STATUS «Версия»': st.version, 'STATUS «Опубликована»': st.published, 'dist/index.html': dist };
-  if (opt.published) v['артефакт (--published)'] = opt.published;
+  if (!opt.published && opt.fetch) opt.published = fetchPublished(st.artifact);
+  if (opt.published) v['опубликованная игра'] = opt.published;
   add('info', 2, Object.entries(v).map(([k, x]) => `${k} ${x ?? '—'}`).join('; '));
   const mustEqual = opt.gate === 0
-    ? ['package.json', 'package.json в origin/main', 'STATUS «Версия»', 'STATUS «Опубликована»', 'артефакт (--published)']
+    ? ['package.json', 'package.json в origin/main', 'STATUS «Версия»', 'STATUS «Опубликована»', 'опубликованная игра']
     : ['package.json', 'STATUS «Версия»'];
   const diff = mustEqual.filter((k) => k in v && v[k] !== pkg);
   if (diff.length) add('stop', 2, `версии не сходятся с package.json (${pkg}): ${diff.join(', ')}`);
   else add('ok', 2, `версия ${pkg} сходится: ${mustEqual.filter((k) => k in v).join(', ')}`);
   if (opt.gate === 4 && st.published && st.published !== pkg) add('info', 2, `STATUS «Опубликована ${st.published}» — до публикации ${pkg} это ожидаемо; после публикации исправить строку`);
   if (dist && dist !== pkg) add('find', 2, `dist/index.html собран для ${dist}, а package.json — ${pkg}: npm run build`);
-  if (!opt.published) add('info', 2, `версию артефакта скрипт не видит: сверить заголовок «Архипелаг ${pkg}» по ${st.artifact ?? 'ссылке из STATUS.md'} (или --published)`);
+  if (!opt.published) add('info', 2, `версию опубликованной игры скрипт не получил: сверить строку версии в игре по ${st.artifact ?? 'ссылке из STATUS.md'} (или --published)`);
 
   // 3. тесты
   if (st.tests == null) add('find', 3, 'в STATUS.md нет строки «Тестов в `main`: N»');

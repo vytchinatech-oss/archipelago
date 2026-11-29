@@ -83,3 +83,16 @@ test('эталон числа тестов и эталон партий на м�
   assert.equal(nvm, major, '.nvmrc не совпадает с Node эталона партий');
   assert.match(pkg.scripts.test, /count-reporter\.mjs[\s\S]*&& node tools\/test-count\.mjs$/, 'сверка числа тестов выпала из npm test');
 });
+
+// Хук Claude Code (.claude/settings.json → tools/hooks/git-guard.mjs), урок У20: в коммит — только файлы по именам.
+test('защита: хук git-guard не пускает git add . и git commit -a', async () => {
+  const { badGit } = await import('../tools/hooks/git-guard.mjs');
+  for (const c of ['git add .', 'git add -A', 'git add --all', 'git commit -am "x"', 'git commit -a -m x', 'git -C /x add .', 'npm test && git add .', 'git add -u', 'git commit -a --amend -m x'])
+    assert.ok(badGit(c), `должна блокироваться: ${c}`);
+  for (const c of ['git add docs/STATUS.md', 'git commit docs/STATUS.md -m "Замок"', 'git commit --amend -m x', 'git status', 'git commit docs/STATUS.md -m "убрал -a из навыка"'])
+    assert.equal(badGit(c), null, `должна проходить: ${c}`);
+  const { spawnSync } = await import('node:child_process');
+  const run = (c) => spawnSync(process.execPath, [new URL('../tools/hooks/git-guard.mjs', import.meta.url).pathname], { input: JSON.stringify({ tool_input: { command: c } }) }).status;
+  assert.equal(run('git add .'), 2, 'хук через stdin блокирует кодом 2');
+  assert.equal(run('git status'), 0);
+});

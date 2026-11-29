@@ -1,5 +1,13 @@
 # Изменения
 
+## Переезд кода в Claude Code — 29 ноября 2026 (служебный чат, без изменений игры)
+- Решения CEO — `OFFICE.md`, журнал 29.11: код — только Claude Code; игра — GitHub Pages; связка — только репозиторий; маркетинг отложен (`docs/marketing/README.md`).
+- `.github/workflows/pages.yml`: пуш в `main` → `npm test` → игра и `version.json` на https://vytchinatech-oss.github.io/archipelago/.
+- `tools/check-state.mjs`: ссылка «Опубликованная игра» — Pages или артефакт; версию с Pages берёт сам (`pagesVersionUrl`, `fetchPublished`), ключ `--published` остался. Тест в `tests/check-state.test.mjs`.
+- `.claude/skills/archipelago/SKILL.md` — порядок чата для Claude Code; `.claude/settings.json` — разрешения и хук `tools/hooks/git-guard.mjs` (У20), тест в `tests/guards.test.mjs`. Тестов: 82.
+- Из STATUS.md в архив: «Прежний навык в аккаунте — редакция 1e14ffd (есть `npm run check`, `git commit docs/STATUS.md`, `SAVE_V`), проверено на воротах 0 чата задачи 5 (15.11); раздел «Бюджет чата» в навыке есть (виден в чате 19.11), копия `docs/skill/archipelago.md` его ещё не содержит.»
+- `CLAUDE.md`, `OFFICE.md` (4а, ворота 4, 5а, 5б), `controller.md`, `deputy.md`: публикация через Pages, копирование в проект claude.ai отменено.
+
 ## Задача 11 (У25) — 19 ноября 2026
 - `tools/check-state.mjs`: экспорт функции `uncheckLessonsInStatus(text)` — извлекает Set уроков «не проверено скриптом» из STATUS.md.
 - `tests/check-state.test.mjs`: тест У25 — `uncheckLessonsInStatus(STATUS.md)` совпадает с `checkLessons(LESSONS.md).filter(unchecked)`. Тестов: 80.

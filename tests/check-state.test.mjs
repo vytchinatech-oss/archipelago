@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { parseStatus, lockFree, latestAudit, branchMentioned, checkLessons, notDoneTasks, falseDone, stageKey, uncheckLessonsInStatus } from '../tools/check-state.mjs';
+import { parseStatus, lockFree, latestAudit, branchMentioned, checkLessons, notDoneTasks, falseDone, stageKey, uncheckLessonsInStatus, pagesVersionUrl } from '../tools/check-state.mjs';
 
 const status = readFileSync(new URL('../docs/STATUS.md', import.meta.url), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -14,7 +14,15 @@ test('сверка: STATUS.md читается — версия, тесты, з�
   assert.ok(Number.isInteger(st.tests) && st.tests > 0, 'строка «Тестов в `main`: N»');
   assert.ok(st.lockCode != null && st.lockDesign != null, 'обе строки замка «Код (этап …)» и «Дизайн (этап …)»');
   assert.ok(st.stops != null, 'строка «**Стопы:** …»');
-  assert.match(st.artifact ?? '', /^https:\/\/claude\.ai\/artifact\//, 'ссылка на опубликованную игру');
+  assert.match(st.artifact ?? '', /^https:\/\/([a-z0-9-]+\.github\.io\/|claude\.ai\/artifact\/)/, 'ссылка на опубликованную игру');
+});
+
+test('сверка: версия опубликованной игры берётся из version.json на GitHub Pages', () => {
+  assert.equal(pagesVersionUrl('https://vytchinatech-oss.github.io/archipelago/'), 'https://vytchinatech-oss.github.io/archipelago/version.json');
+  assert.equal(pagesVersionUrl('https://vytchinatech-oss.github.io/archipelago'), 'https://vytchinatech-oss.github.io/archipelago/version.json');
+  assert.equal(pagesVersionUrl('https://claude.ai/artifact/X'), null, 'у артефакта claude.ai версию скрипт не видит');
+  const st = parseStatus('Опубликованная игра: https://vytchinatech-oss.github.io/archipelago/ — обновляется сама.\n');
+  assert.equal(st.artifact, 'https://vytchinatech-oss.github.io/archipelago');
 });
 
 test('сверка: замок и аудит разбираются', () => {

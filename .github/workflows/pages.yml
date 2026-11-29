@@ -1,0 +1,48 @@
+# Публикация игры на GitHub Pages (решение CEO 29.11.2026).
+# Каждый пуш в main: тесты → сборка → игра по адресу https://vytchinatech-oss.github.io/archipelago/
+# Тесты красные — публикации нет. Рядом с игрой кладётся version.json: по нему
+# `npm run check` сам сверяет опубликованную версию (ворота 0 и 4).
+name: Публикация игры
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Тесты и сборка
+        run: npm test
+      - name: Папка сайта
+        run: |
+          mkdir -p _site
+          cp dist/index.html _site/index.html
+          node -e "const p=require('./package.json');require('fs').writeFileSync('_site/version.json',JSON.stringify({version:p.version,commit:process.env.GITHUB_SHA.slice(0,7),built:new Date().toISOString()}))"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
